@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UL Lafayette Interactive RIF Decision Tree</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #8B1538 0%, #C41E3A 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.2em;
+            font-weight: 300;
+        }
+        
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .progress-bar {
+            background: rgba(255,255,255,0.2);
+            height: 8px;
+            border-radius: 4px;
+            margin: 20px 0 0 0;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            background: white;
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 4px;
+        }
+        
+        .decision-tree {
+            padding: 40px;
+            background: #fafbfc;
+        }
+        
+        .step {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border-left: 5px solid #8B1538;
+            transition: all 0.3s ease;
+            opacity: 0.3;
+            transform: translateY(20px);
+        }
+        
+        .step.active {
+            opacity: 1;
+            transform: translateY(0);
+            border-left: 5px solid #4facfe;
+            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.2);
+        }
+        
+        .step.completed {
+            opacity: 0.7;
+            border-left: 5px solid #2ecc71;
+        }
+        
+        .step-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #8B1538;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            font-size: 1.2em;
+        }
+        
+        .step.active .step-number {
+            background: #4facfe;
+            animation: pulse 2s infinite;
+        }
+        
+        .step.completed .step-number {
+            background: #2ecc71;
+        }
+        
+        .step-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .assessment-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .assessment-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .assessment-card:hover {
+            border-color: #4facfe;
+            transform: translateY(-2px);
+        }
+        
+        .assessment-card.selected {
+            border-color: #4facfe;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .card-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .score-input {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+        }
+        
+        .score-input label {
+            flex: 1;
+            margin-right: 15px;
+            font-weight: 500;
+        }
+        
+        .score-slider {
+            flex: 2;
+            margin-right: 10px;
+        }
+        
+        .score-value {
+            width: 40px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4facfe;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4facfe;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 30px 0 0 0;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .score-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .total-score {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .score-breakdown {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .score-item {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .recommendation {
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+        
+        .recommendation.retain {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+            color: white;
+        }
+        
+        .recommendation.review {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .recommendation.separate {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffa8a8 100%);
+            color: white;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .pillar-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 15px 0;
+        }
+        
+        .pillar-tag {
+            background: rgba(79, 172, 254, 0.1);
+            color: #4facfe;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: 500;
+            border: 1px solid rgba(79, 172, 254, 0.3);
+        }
+        
+        .legal-warning {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffa8a8 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #e74c3c;
+        }
+        
+        .info-panel {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        
+        .info-panel h4 {
+            margin: 0 0 10px 0;
+            color: #495057;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .reset-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+            background: white;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+        
+        .form-input::placeholder {
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>UL Lafayette Interactive RIF Decision Tool</h1>
+            <p>Future-Ready Workforce Assessment for Retention & Separation Decisions</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
+                <span>Assessment Progress</span>
+                <button class="reset-btn" onclick="resetAssessment()">Reset Assessment</button>
+            </div>
+        </div>
+        
+        <div class="decision-tree">
+            
+            <!-- Employee Information Form -->
+            <div class="step active" id="employeeInfo">
+                <div class="step-header">
+                    <div class="step-number">📝</div>
+                    <div class="step-title">Employee Information</div>
+                </div>
+                
+                <div class="info-panel">
+                    <h4>Complete employee details for assessment documentation:</h4>
+                </div>
+                
+                <div class="assessment-grid">
+                    <div class="score-input">
+                        <label>Employee Name:</label>
+                        <input type="text" id="employeeName" class="form-input" placeholder="Enter full name" 
+                               oninput="checkEmployeeForm()">
+                    </div>
+                    
+                    <div class="score-input">
+                        <label>ULID:</label>
+                        <input type="text" id="ulid" class="form-input" placeholder="Enter UL ID number" 
+                               oninput="checkEmployeeForm()">
+                    </div>
+                    
+                    <div class="score-input">
+                        <label>Position Title:</label>
+                        <input type="text" id="positionTitle" class="form-input" placeholder="Enter position title" 
+                               oninput="checkEmployeeForm()">
+                    </div>
+                    
+                    <div class="score-input">
+                        <label>Department:</label>
+                        <input type="text" id="department" class="form-input" placeholder="Enter department" 
+                               oninput="checkEmployeeForm()">
+                    </div>
+                    
+                    <div class="score-input">
+                        <label>Division:</label>
+                        <input type="text" id="division" class="form-input" placeholder="Enter division" 
+                               oninput="checkEmployeeForm()">
+                    </div>
+                    
+                    <div class="score-input">
+                        <label>Hire Date:</label>
+                        <input type="date" id="hireDate" class="form-input" 
+                               oninput="checkEmployeeForm()">
+                    </div>
+                    
+                    <div class="score-input">
+                        <label>Years of Service:</label>
+                        <input type="text" id="yearsService" class="form-input" readonly 
+                               placeholder="Auto-calculated">
+                    </div>
+                </div>
+                
+                <div class="buttons">
+                    <div></div>
+                    <button class="btn btn-primary" onclick="nextStep()" disabled id="employeeInfoNext">
+                        Begin Assessment <span>→</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Step 1: Position Classification -->
+            <div class="step" id="step1">
+                <div class="step-header">
+                    <div class="step-number">1</div>
+                    <div class="step-title">Position Classification & Legal Status</div>
+                </div>
+                
+                <div class="pillar-tags">
+                    <span class="pillar-tag">Governance & Compliance</span>
+                </div>
+                
+                <div class="assessment-grid">
+                    <div class="assessment-card" onclick="selectCard(this, 'classification', 'civil-service')">
+                        <div class="card-title">🏛️ Civil Service Position</div>
+                        <p>Louisiana Civil Service protection, seniority rules, veteran preference, formal appeal rights</p>
+                    </div>
+                    <div class="assessment-card" onclick="selectCard(this, 'classification', 'unclassified')">
+                        <div class="card-title">📋 Unclassified Position</div>
+                        <p>At-will employment, less formal protections, UL System policies apply</p>
+                    </div>
+                    <div class="assessment-card" onclick="selectCard(this, 'classification', 'faculty')">
+                        <div class="card-title">🎓 Faculty Position</div>
+                        <p>Tenure considerations, academic freedom protections, AAUP guidelines</p>
+                    </div>
+                </div>
+                
+                <div class="info-panel">
+                    <h4>Legal Considerations:</h4>
+                    <ul>
+                        <li><strong>Civil Service:</strong> Must follow La. R.S. 42:1101 et seq., bumping rights, seniority protections</li>
+                        <li><strong>Unclassified:</strong> Still protected by federal anti-discrimination laws, due process for public employees</li>
+                        <li><strong>Faculty:</strong> Tenure review required, shared governance consultation needed</li>
+                    </ul>
+                </div>
+                
+                <div class="buttons">
+                    <div></div>
+                    <button class="btn btn-primary" onclick="nextStep()" disabled id="step1Next">
+                        Next: Legal Compliance <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Legal Compliance Check -->
+            <div class="step" id="step2">
+                <div class="step-header">
+                    <div class="step-number">⚖️</div>
+                    <div class="step-title">Legal Compliance Assessment</div>
+                </div>
+                
+                <div class="pillar-tags">
+                    <span class="pillar-tag">Governance & Compliance</span>
+                </div>
+                
+                <div class="legal-warning">
+                    <strong>⚠️ Critical:</strong> Any "High Risk" factors require legal review before proceeding. RIF cannot proceed if legal violations would occur.
+                </div>
+                
+                <div class="score-input">
+                    <label>Protected Class Considerations (Age 40+, Race, Gender, Disability, Veteran Status)</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('legal-protected', this.value)" id="legal-protected-slider">
+                    </div>
+                    <div class="score-value" id="legal-protected-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>FMLA/ADA Active Status (Leave, Accommodation Requests)</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('legal-fmla', this.value)" id="legal-fmla-slider">
+                    </div>
+                    <div class="score-value" id="legal-fmla-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Due Process & Documentation Readiness</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('legal-process', this.value)" id="legal-process-slider">
+                    </div>
+                    <div class="score-value" id="legal-process-value">50</div>
+                </div>
+                
+                <div class="info-panel">
+                    <h4>Scoring Guide:</h4>
+                    <p><strong>0-30:</strong> High legal risk - RIF inadvisable | <strong>31-60:</strong> Moderate risk - legal review required | <strong>61-100:</strong> Low risk - can proceed with proper documentation</p>
+                </div>
+                
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="previousStep()">
+                        <span>←</span> Back
+                    </button>
+                    <button class="btn btn-primary" onclick="nextStep()">
+                        Next: Strategic Assessment <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3: Future-Ready Strategic Assessment -->
+            <div class="step" id="step3">
+                <div class="step-header">
+                    <div class="step-number">🎯</div>
+                    <div class="step-title">Future-Ready Workforce Assessment</div>
+                </div>
+                
+                <div class="pillar-tags">
+                    <span class="pillar-tag">Workforce Intelligence</span>
+                    <span class="pillar-tag">Integrated Talent Strategy</span>
+                    <span class="pillar-tag">Technology Enablement</span>
+                    <span class="pillar-tag">Cultural Resilience</span>
+                </div>
+                
+                <div class="score-input">
+                    <label>Future Capability Alignment (Skills for 2027-2030 scenarios)</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('strategic-capability', this.value)" id="strategic-capability-slider">
+                    </div>
+                    <div class="score-value" id="strategic-capability-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>AI/Technology Readiness & Digital Fluency</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('strategic-tech', this.value)" id="strategic-tech-slider">
+                    </div>
+                    <div class="score-value" id="strategic-tech-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Cross-Functional Agility & Adaptability</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('strategic-agility', this.value)" id="strategic-agility-slider">
+                    </div>
+                    <div class="score-value" id="strategic-agility-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Innovation & Change Leadership Contribution</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('strategic-innovation', this.value)" id="strategic-innovation-slider">
+                    </div>
+                    <div class="score-value" id="strategic-innovation-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Cultural Resilience & Psychological Safety Building</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('strategic-culture', this.value)" id="strategic-culture-slider">
+                    </div>
+                    <div class="score-value" id="strategic-culture-value">50</div>
+                </div>
+                
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="previousStep()">
+                        <span>←</span> Back
+                    </button>
+                    <button class="btn btn-primary" onclick="nextStep()">
+                        Next: Performance Assessment <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 4: Performance & Potential -->
+            <div class="step" id="step4">
+                <div class="step-header">
+                    <div class="step-number">📊</div>
+                    <div class="step-title">Performance & Future Potential Matrix</div>
+                </div>
+                
+                <div class="pillar-tags">
+                    <span class="pillar-tag">Integrated Talent Strategy</span>
+                    <span class="pillar-tag">Technology Enablement</span>
+                </div>
+                
+                <div class="score-input">
+                    <label>Current Performance (Last 3 years average)</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('performance-current', this.value)" id="performance-current-slider">
+                    </div>
+                    <div class="score-value" id="performance-current-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Learning Agility & Reskilling Potential</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('performance-learning', this.value)" id="performance-learning-slider">
+                    </div>
+                    <div class="score-value" id="performance-learning-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Scenario Adaptability (Performance in change situations)</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('performance-adaptability', this.value)" id="performance-adaptability-slider">
+                    </div>
+                    <div class="score-value" id="performance-adaptability-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Skills Transferability Across Functions</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('performance-transfer', this.value)" id="performance-transfer-slider">
+                    </div>
+                    <div class="score-value" id="performance-transfer-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Leadership/Succession Planning Value</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('performance-leadership', this.value)" id="performance-leadership-slider">
+                    </div>
+                    <div class="score-value" id="performance-leadership-value">50</div>
+                </div>
+                
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="previousStep()">
+                        <span>←</span> Back
+                    </button>
+                    <button class="btn btn-primary" onclick="nextStep()">
+                        Next: Operational Impact <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 5: Operational Impact -->
+            <div class="step" id="step5">
+                <div class="step-header">
+                    <div class="step-number">⚙️</div>
+                    <div class="step-title">Operational & Mission Impact Assessment</div>
+                </div>
+                
+                <div class="pillar-tags">
+                    <span class="pillar-tag">Workforce Intelligence</span>
+                </div>
+                
+                <div class="score-input">
+                    <label>Institutional Knowledge & Expertise Retention</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('operational-knowledge', this.value)" id="operational-knowledge-slider">
+                    </div>
+                    <div class="score-value" id="operational-knowledge-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>External Relationships & Stakeholder Networks</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('operational-networks', this.value)" id="operational-networks-slider">
+                    </div>
+                    <div class="score-value" id="operational-networks-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Succession & Knowledge Transfer Readiness</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('operational-succession', this.value)" id="operational-succession-slider">
+                    </div>
+                    <div class="score-value" id="operational-succession-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Cost-Benefit Analysis (Separation costs vs. retention value)</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('operational-cost', this.value)" id="operational-cost-slider">
+                    </div>
+                    <div class="score-value" id="operational-cost-value">50</div>
+                </div>
+                
+                <div class="score-input">
+                    <label>Direct Impact on Student Success & Research Mission</label>
+                    <div class="score-slider">
+                        <input type="range" min="0" max="100" value="50" class="slider" 
+                               oninput="updateScore('operational-mission', this.value)" id="operational-mission-slider">
+                    </div>
+                    <div class="score-value" id="operational-mission-value">50</div>
+                </div>
+                
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="previousStep()">
+                        <span>←</span> Back
+                    </button>
+                    <button class="btn btn-primary" onclick="calculateResults()">
+                        Calculate Decision <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 6: Results -->
+            <div class="step" id="step6">
+                <div class="step-header">
+                    <div class="step-number">📊</div>
+                    <div class="step-title">Future-Ready Decision Matrix Results</div>
+                </div>
+                
+                <div class="score-display">
+                    <h3>Total Future-Ready Assessment Score</h3>
+                    <div class="total-score" id="totalScore">0</div>
+                    <p>Weighted Score Based on Five Pillars Framework</p>
+                </div>
+                
+                <div class="score-breakdown">
+                    <div class="score-item">
+                        <h4>Legal Compliance</h4>
+                        <div style="font-size: 1.5em; font-weight: bold;" id="legalScore">0</div>
+                        <div style="font-size: 0.9em;">Weight: 25%</div>
+                    </div>
+                    <div class="score-item">
+                        <h4>Strategic Future-Readiness</h4>
+                        <div style="font-size: 1.5em; font-weight: bold;" id="strategicScore">0</div>
+                        <div style="font-size: 0.9em;">Weight: 30%</div>
+                    </div>
+                    <div class="score-item">
+                        <h4>Performance/Potential</h4>
+                        <div style="font-size: 1.5em; font-weight: bold;" id="performanceScore">0</div>
+                        <div style="font-size: 0.9em;">Weight: 25%</div>
+                    </div>
+                    <div class="score-item">
+                        <h4>Operational Impact</h4>
+                        <div style="font-size: 1.5em; font-weight: bold;" id="operationalScore">0</div>
+                        <div style="font-size: 0.9em;">Weight: 20%</div>
+                    </div>
+                </div>
+                
+                <div class="recommendation" id="recommendation">
+                    <!-- Recommendation will be populated by JavaScript -->
+                </div>
+                
+                <div class="info-panel" id="actionItems">
+                    <!-- Action items will be populated by JavaScript -->
+                </div>
+                
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="previousStep()">
+                        <span>←</span> Back
+                    </button>
+                    <button class="btn btn-primary" onclick="resetAssessment()">
+                        New Assessment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 0;  // Start at 0 for employee info
+        let assessmentData = {
+            classification: '',
+            scores: {},
+            employee: {}
+        };
+        
+        function checkEmployeeForm() {
+            const name = document.getElementById('employeeName').value.trim();
+            const ulid = document.getElementById('ulid').value.trim();
+            const title = document.getElementById('positionTitle').value.trim();
+            const dept = document.getElementById('department').value.trim();
+            const division = document.getElementById('division').value.trim();
+            const hireDate = document.getElementById('hireDate').value;
+            
+            // Calculate years of service if hire date is provided
+            if (hireDate) {
+                const hire = new Date(hireDate);
+                const today = new Date();
+                const years = Math.floor((today - hire) / (365.25 * 24 * 60 * 60 * 1000));
+                document.getElementById('yearsService').value = years + ' years';
+                assessmentData.employee.yearsService = years;
+            }
+            
+            // Store employee data
+            assessmentData.employee = {
+                name: name,
+                ulid: ulid,
+                title: title,
+                department: dept,
+                division: division,
+                hireDate: hireDate,
+                yearsService: assessmentData.employee.yearsService || 0
+            };
+            
+            // Enable next button if all required fields are filled
+            const allFilled = name && ulid && title && dept && division && hireDate;
+            document.getElementById('employeeInfoNext').disabled = !allFilled;
+        }
+        
+        function selectCard(card, category, value) {
+            // Remove selected class from all cards in this category
+            const cards = card.parentElement.querySelectorAll('.assessment-card');
+            cards.forEach(c => c.classList.remove('selected'));
+            
+            // Add selected class to clicked card
+            card.classList.add('selected');
+            
+            // Store selection
+            assessmentData[category] = value;
+            
+            // Enable next button
+            document.getElementById('step1Next').disabled = false;
+        }
+        
+        function updateScore(category, value) {
+            assessmentData.scores[category] = parseInt(value);
+            document.getElementById(category + '-value').textContent = value;
+        }
+        
+        function nextStep() {
+            // Handle employee info step differently
+            if (currentStep === 0) {
+                document.getElementById('employeeInfo').classList.remove('active');
+                document.getElementById('employeeInfo').classList.add('completed');
+                currentStep = 1;
+                document.getElementById('step1').classList.add('active');
+            } else {
+                // Mark current step as completed
+                document.getElementById('step' + currentStep).classList.remove('active');
+                document.getElementById('step' + currentStep).classList.add('completed');
+                
+                // Move to next step
+                currentStep++;
+                document.getElementById('step' + currentStep).classList.add('active');
+            }
+            
+            // Update progress bar
+            updateProgress();
+        }
+        
+        function previousStep() {
+            if (currentStep === 1) {
+                // Going back to employee info
+                document.getElementById('step1').classList.remove('active');
+                currentStep = 0;
+                document.getElementById('employeeInfo').classList.remove('completed');
+                document.getElementById('employeeInfo').classList.add('active');
+            } else {
+                // Mark current step as inactive
+                document.getElementById('step' + currentStep).classList.remove('active');
+                
+                // Move to previous step
+                currentStep--;
+                document.getElementById('step' + currentStep).classList.remove('completed');
+                document.getElementById('step' + currentStep).classList.add('active');
+            }
+            
+            // Update progress bar
+            updateProgress();
+        }
+        
+        function updateProgress() {
+            const progress = (currentStep / 6) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+        
+        function calculateResults() {
+            // Calculate category scores (removed union factor)
+            const legalScores = [
+                assessmentData.scores['legal-protected'] || 50,
+                assessmentData.scores['legal-fmla'] || 50,
+                assessmentData.scores['legal-process'] || 50
+            ];
+            
+            const strategicScores = [
+                assessmentData.scores['strategic-capability'] || 50,
+                assessmentData.scores['strategic-tech'] || 50,
+                assessmentData.scores['strategic-agility'] || 50,
+                assessmentData.scores['strategic-innovation'] || 50,
+                assessmentData.scores['strategic-culture'] || 50
+            ];
+            
+            const performanceScores = [
+                assessmentData.scores['performance-current'] || 50,
+                assessmentData.scores['performance-learning'] || 50,
+                assessmentData.scores['performance-adaptability'] || 50,
+                assessmentData.scores['performance-transfer'] || 50,
+                assessmentData.scores['performance-leadership'] || 50
+            ];
+            
+            const operationalScores = [
+                assessmentData.scores['operational-knowledge'] || 50,
+                assessmentData.scores['operational-networks'] || 50,
+                assessmentData.scores['operational-succession'] || 50,
+                assessmentData.scores['operational-cost'] || 50,
+                assessmentData.scores['operational-mission'] || 50
+            ];
+            
+            // Calculate averages
+            const legalAvg = legalScores.reduce((a, b) => a + b, 0) / legalScores.length;
+            const strategicAvg = strategicScores.reduce((a, b) => a + b, 0) / strategicScores.length;
+            const performanceAvg = performanceScores.reduce((a, b) => a + b, 0) / performanceScores.length;
+            const operationalAvg = operationalScores.reduce((a, b) => a + b, 0) / operationalScores.length;
+            
+            // Calculate weighted total (Legal 25%, Strategic 30%, Performance 25%, Operational 20%)
+            const totalScore = (legalAvg * 0.25) + (strategicAvg * 0.30) + (performanceAvg * 0.25) + (operationalAvg * 0.20);
+            
+            // Update display
+            document.getElementById('legalScore').textContent = Math.round(legalAvg);
+            document.getElementById('strategicScore').textContent = Math.round(strategicAvg);
+            document.getElementById('performanceScore').textContent = Math.round(performanceAvg);
+            document.getElementById('operationalScore').textContent = Math.round(operationalAvg);
+            document.getElementById('totalScore').textContent = Math.round(totalScore);
+            
+            // Generate recommendation
+            generateRecommendation(totalScore, legalAvg, strategicAvg, performanceAvg, operationalAvg);
+            
+            // Move to results step
+            nextStep();
+        }
+        
+        function generateRecommendation(total, legal, strategic, performance, operational) {
+            const recommendationEl = document.getElementById('recommendation');
+            const actionItemsEl = document.getElementById('actionItems');
+            
+            let recommendation, actionItems, className;
+            
+            // Check for legal red flags first
+            if (legal < 40) {
+                className = 'separate';
+                recommendation = '⚠️ HIGH LEGAL RISK - SEPARATION NOT RECOMMENDED';
+                actionItems = `
+                    <h4>🚨 Immediate Actions Required:</h4>
+                    <ul>
+                        <li><strong>Legal Review:</strong> Consult with HR Legal and General Counsel immediately</li>
+                        <li><strong>Documentation Review:</strong> Ensure all personnel files are complete and accurate</li>
+                        <li><strong>Alternative Options:</strong> Consider reassignment, retraining, or voluntary separation packages</li>
+                        <li><strong>Compliance Check:</strong> Verify compliance with all applicable civil service and federal requirements</li>
+                    </ul>
+                `;
+            } else if (total >= 70) {
+                className = 'retain';
+                recommendation = '✅ RECOMMEND RETENTION - Future-Ready Investment';
+                actionItems = `
+                    <h4>📈 Future-Ready Development Plan:</h4>
+                    <ul>
+                        <li><strong>Skills Development:</strong> Create individualized training plan for emerging capabilities</li>
+                        <li><strong>Role Evolution:</strong> Consider position redesign to maximize future value</li>
+                        <li><strong>Succession Planning:</strong> Assign mentoring responsibilities for knowledge transfer</li>
+                        <li><strong>Innovation Projects:</strong> Engage in change leadership initiatives</li>
+                        <li><strong>Cross-Training:</strong> Build agility through exposure to multiple functions</li>
+                    </ul>
+                `;
+            } else if (total >= 40) {
+                className = 'review';
+                recommendation = '🔍 REQUIRES ADDITIONAL REVIEW - Conditional Assessment';
+                actionItems = `
+                    <h4>🔄 Additional Assessment Required:</h4>
+                    <ul>
+                        <li><strong>Performance Improvement:</strong> 90-day improvement plan if performance is the issue</li>
+                        <li><strong>Reskilling Assessment:</strong> Evaluate potential for role transition or retraining</li>
+                        <li><strong>Scenario Planning:</strong> Test performance under different future scenarios</li>
+                        <li><strong>Cost-Benefit Analysis:</strong> Detailed financial impact assessment</li>
+                        <li><strong>Stakeholder Input:</strong> Consult with department heads and key collaborators</li>
+                    </ul>
+                `;
+            } else {
+                className = 'separate';
+                recommendation = '❌ RECOMMEND SEPARATION - Managed Transition';
+                actionItems = `
+                    <h4>📋 Separation Process Requirements:</h4>
+                    <ul>
+                        <li><strong>Legal Documentation:</strong> Complete all required compliance documentation</li>
+                        <li><strong>Knowledge Transfer:</strong> Systematic capture of institutional knowledge</li>
+                        <li><strong>Transition Support:</strong> Provide career transition and outplacement assistance</li>
+                        <li><strong>Communication Plan:</strong> Manage stakeholder and team impact communications</li>
+                        <li><strong>Timeline Management:</strong> Follow all required notice periods and procedures</li>
+                    </ul>
+                `;
+            }
+            
+            recommendationEl.className = 'recommendation ' + className;
+            recommendationEl.innerHTML = recommendation;
+            actionItemsEl.innerHTML = actionItems;
+            
+            // Add specific considerations based on classification
+            const classification = assessmentData.classification;
+            if (classification) {
+                let classificationNotes = '';
+                switch(classification) {
+                    case 'civil-service':
+                        classificationNotes = '<li><strong>Civil Service Specific:</strong> Must follow bumping rights, seniority preferences, and formal appeal procedures per La. R.S. 42:1101</li>';
+                        break;
+                    case 'faculty':
+                        classificationNotes = '<li><strong>Faculty Specific:</strong> Tenure considerations, shared governance consultation, and AAUP guidelines must be followed</li>';
+                        break;
+                    case 'unclassified':
+                        classificationNotes = '<li><strong>Unclassified Specific:</strong> While fewer protections, still must comply with UL System policies and federal anti-discrimination laws</li>';
+                        break;
+                }
+                
+                if (classificationNotes) {
+                    actionItemsEl.innerHTML += '<ul>' + classificationNotes + '</ul>';
+                }
+            }
+        }
+        
+        function resetAssessment() {
+            // Reset all data
+            currentStep = 0;  // Start at employee info
+            assessmentData = {
+                classification: '',
+                scores: {},
+                employee: {}
+            };
+            
+            // Reset all steps
+            for (let i = 1; i <= 6; i++) {
+                const step = document.getElementById('step' + i);
+                step.classList.remove('active', 'completed');
+            }
+            
+            // Also handle employee info step
+            document.getElementById('employeeInfo').classList.remove('active', 'completed');
+            
+            // Activate first step (employee info)
+            document.getElementById('employeeInfo').classList.add('active');
+            
+            // Reset all form elements
+            document.querySelectorAll('.assessment-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            document.querySelectorAll('.slider').forEach(slider => {
+                slider.value = 50;
+            });
+            
+            document.querySelectorAll('.score-value').forEach(value => {
+                value.textContent = '50';
+            });
+            
+            // Reset employee form
+            document.getElementById('employeeName').value = '';
+            document.getElementById('ulid').value = '';
+            document.getElementById('positionTitle').value = '';
+            document.getElementById('department').value = '';
+            document.getElementById('division').value = '';
+            document.getElementById('hireDate').value = '';
+            document.getElementById('yearsService').value = '';
+            
+            // Disable next buttons
+            document.getElementById('employeeInfoNext').disabled = true;
+            document.getElementById('step1Next').disabled = true;
+            
+            // Reset progress bar
+            document.getElementById('progressBar').style.width = '0%';
+        }
+        
+        // Initialize sliders with default values
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set all default scores to 50
+            const sliders = document.querySelectorAll('.slider');
+            sliders.forEach(slider => {
+                const category = slider.id.replace('-slider', '');
+                updateScore(category, 50);
+            });
+        });
+    </script>
+</body>
+</html>
